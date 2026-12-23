@@ -27,7 +27,7 @@ under shared and distinct DPQs. It is not a public package API.
   benchmarks, and proposed extensions beyond the current API.
 - [Simulation design](variance_ind_col_experimental_design.md): the planned
   finite-genome validation experiment; not implemented yet.
-- [Paper notes](variance_ind_col_paper_summaries.md): source-specific findings.
+- [Literature index and paper notes](literature/README.md): source-specific findings.
 - [Independent model checks](variance_ind_col_validate_model.R) and
   [recorded results](variance_ind_col_model_checks.txt): algebra and Gaussian
   moment checks, separate from package tests and genome-based validation.
@@ -43,7 +43,7 @@ Rscript dev/variance_ind_col_validate_model.R
 
 The [F2 vignette](../vignettes/F2_Variance_calculations.Rmd) demonstrates the
 supported mappings. References live in [inst/REFERENCES.bib](../inst/REFERENCES.bib);
-PDF provenance lives in [literature/README.md](../literature/README.md).
+PDF provenance and integrity are recorded in [dev/literature/](literature/README.md).
 
 F2 is also currently excluded from package builds. Render it explicitly from a
 fresh R session at the package root (choose an output directory outside sources):

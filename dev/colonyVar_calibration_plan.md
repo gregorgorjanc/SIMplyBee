@@ -126,9 +126,9 @@ Rscript dev/validate_colonyVar_calibration.R
 ```
 
 Read `dev/colonyVar_calibration_reading_guide.md` first. Install the package
-dependencies and development tools before running the commands. Local literature
-PDFs and old rendered artifacts are archived separately, not required to run
-the prototype. The individual/colony research notes in this directory travel
+dependencies and development tools before running the commands. Shared literature PDFs live in `../local-literature/` (or
+`SIMPLYBEE_LITERATURE_DIR`); the index and notes are in `dev/literature/`.
+PDFs and old rendered artifacts are not required to run the prototype. The individual/colony research notes in this directory travel
 with the branch. The separate simulation-parameter audit is on backup branch
 `backup/local-research-2026-12-23`, not part of this PR.
 
