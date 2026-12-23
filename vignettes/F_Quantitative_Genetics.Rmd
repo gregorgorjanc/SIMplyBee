@@ -44,6 +44,8 @@ library(package = "ggplot2")
 founderGenomes <- quickHaplo(nInd = 20, nChr = 16, segSites = 1000)
 ```
 
+TODO: Mention the other vignette here and that here we will assume WHAT?!
+
 # Honey yield
 
 This section shows how to simulate one colony trait, honey yield, that is
@@ -634,3 +636,16 @@ pheno <- cbind(nWorkers = nWorkers(x = apiary), queenPheno, yield = colonyValues
 cor(pheno)
 plot(pheno)
 ```
+
+For the distinction between individual and colony variance components, see
+@brascamp2014Methods and @brascamp2019Note. The 2014 paper develops the
+relationship framework, while the 2019 paper explains how it determines
+worker-group variance, colony heritability, and breeding-value accuracy.
+Both papers model a worker-group mean and a colony residual; SIMplyBee's
+worker aggregation and individual environmental effects require separate
+accounting. Genetic and environmental worker variances require different
+aggregation factors.
+
+TODO: Mention the other vignette here
+
+# References

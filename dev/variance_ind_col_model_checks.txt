@@ -1,0 +1,87 @@
+PASS 01 distinct-worker relationship
+PASS 02 finite worker-sum multiplier
+PASS 03 finite worker-mean multiplier
+PASS 04 shared-DPQ between-colony multiplier (mean)
+PASS 05 sample worker-sum multiplier
+PASS 06 sample worker-mean multiplier
+PASS 07 realised balanced-worker diagnostic
+PASS 08 unattainable fractional balanced families
+PASS 09 multinomial DPQ contribution p2
+PASS 10 p2 exceeds balanced DPQ contribution
+PASS 11 worker diagonal from four transmissions
+PASS 12 same father relationship
+PASS 13 different DPQ, common mother relationship
+PASS 14 different fathers from the same DPQ
+PASS 15 different colonies, common DPQ relationship
+PASS 16 general queen-worker covariance multiplier
+PASS 17 general worker variance from pair counts
+PASS 18 general between-colony covariance
+PASS 19 matrix formula versus joint two-trait covariance
+PASS 20 independent-bee environmental variance at corE -0.9
+PASS 21 independent-bee environmental variance at corE 0
+PASS 22 independent-bee environmental variance at corE 0.9
+PASS 23 centred sample variance
+PASS 24 unequal means add sample variance
+PASS 25 inbred queen diagonal
+PASS 26 offspring of inbred queen and unrelated fathers remain non-inbred
+PASS 27 inbred queen-worker covariance multiplier
+PASS 28 component inverse
+PASS 29 maximum feasible colony correlation
+PASS 30 one-worker variance coefficient
+PASS 31 large-group mean limit
+PASS 32 Poisson worker-sum multiplier
+PASS 33 extra random-size genetic variance
+PASS 34 mean coefficient via total variance
+PASS 35 nonzero worker mean contributes random-size variance
+E[1/N | N>0] at Poisson(100): 0.010102062528
+PASS 36 related-DPQ within-worker relationship
+PASS 37 related-DPQ marginal worker-mean coefficient
+PASS 38 related-DPQ between-colony coefficient
+PASS 39 related-DPQ sample worker-mean coefficient
+PASS 40 M1 average relationship from inverse counts
+PASS 41 M2 conditional second moments at zero excess drones
+PASS 42 M3 probabilities sum after positive-count conditioning
+PASS 43 M1 matched-mean companion is a different design
+ mating        E_invF         E_p2         r_R0         r_R1
+     M0 0.06666666667 0.2000000000 0.3166666667 0.3800000000
+     M1 0.15222222222 0.4566666667 0.4022222222 0.4452361111
+     M2 0.06983998910 0.2353634049 0.3263008485 0.3868345789
+     M3 0.07187255751 0.2574980460 0.3323426509 0.3911240556
+
+43 deterministic checks passed.
+ related_DPQ poisson_workers      quantity     expected     observed
+       FALSE           FALSE    sample_sum 2686.0000000 2692.4386064
+       FALSE           FALSE   sample_mean    0.7735000    0.7722695
+       FALSE           FALSE  marginal_sum 3186.0000000 3195.2996634
+       FALSE           FALSE marginal_mean    0.8235000    0.8229363
+       FALSE            TRUE    sample_sum 2717.6666667 2726.8699751
+       FALSE            TRUE   sample_mean    0.7735697    0.7733786
+       FALSE            TRUE  marginal_sum 3217.6666667 3235.7691711
+       FALSE            TRUE marginal_mean    0.8235697    0.8228755
+        TRUE           FALSE    sample_sum 2679.6666667 2672.0142220
+        TRUE           FALSE   sample_mean    0.7728667    0.7707921
+        TRUE           FALSE  marginal_sum 3813.0000000 3776.9032000
+        TRUE           FALSE marginal_mean    0.8862000    0.8797087
+        TRUE            TRUE    sample_sum 2717.6666667 2722.4699233
+        TRUE            TRUE   sample_mean    0.7729299    0.7747235
+        TRUE            TRUE  marginal_sum 3851.0000000 3823.0011745
+        TRUE            TRUE marginal_mean    0.8862633    0.8844812
+         MCSE           z
+  8.434026012  0.76340841
+  0.002433001 -0.50577224
+ 19.037834206  0.48848327
+  0.003073873 -0.18339151
+  9.009994770  1.02145547
+  0.002451950 -0.07795507
+ 19.592488561  0.92395125
+  0.003035242 -0.22872891
+  8.562463347 -0.89371999
+  0.002548168 -0.81414347
+ 34.389694016 -1.04964004
+  0.004380840 -1.48175367
+  9.003677265  0.53347721
+  0.002434080  0.73683165
+ 36.648569273 -0.76398141
+  0.004336900 -0.41091892
+
+All 16 Gaussian moment checks passed (family-wise 1% threshold |z| < 3.426).

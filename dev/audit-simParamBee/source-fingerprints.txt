@@ -1,0 +1,12 @@
+# Historical MD5 hashes of R/ files in the audited 2026-09-30 snapshot.
+# Format: filename md5. These are not hashes of the latest checkout.
+# See README.md for the base commit and working-tree provenance.
+Class-Colony.R 5efc6b84f7fb9666c3a06702c6f79e0b
+Class-MultiColony.R 3cfc8d35fa58fc9f5e6c525c42dfd147
+Class-SimParamBee.R 451d57e3b533a42bcf68674f650391bd
+Functions_L0_auxilary.R 67d0ba1c49d196c47999d5de37b5986c
+Functions_L1_Pop.R 1f9c4368800101ca0db502f3683a47d3
+Functions_L2_Colony.R 32ae262fe87b14992c9097d143cd862f
+Functions_L3_Colonies.R d92535962ee2b8c328c3ec6e7aae4b15
+RcppExports.R 349ba016fff19dd6df2cfcc724796cf9
+SIMplyBee.R 472fc8ad8d629bf5ccbed5702430f9ad

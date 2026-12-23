@@ -1,0 +1,32 @@
+Historical standard output from verify.R on the audited source snapshot.
+CONFIRMED means a defect was reproduced; PASS refers only to positive controls.
+This is not output from tests of an accepted repair. See README.md.
+
+CONFIRMED: mapCasteToColonyValue queen guard -> object 'SP' not found
+CONFIRMED: mapCasteToColonyValue workers guard -> object 'SP' not found
+CONFIRMED: mapCasteToColonyValue drones guard -> object 'SP' not found
+CONFIRMED: calcInheritanceCriterion MultiColony -> object 'SP' not found
+CONFIRMED: calcColonyPheno callback -> object 'SP' not found
+CONFIRMED: calcColonyGv callback -> object 'SP' not found
+CONFIRMED: splitPColonyStrength -> object 'SP' not found
+An object of class "Colony"
+Id: 1
+Location: 0 0
+Queen: 1
+CONFIRMED: show Colony -> object 'SP' not found
+CONFIRMED: createCastePop phenotype callback -> object 'SP' not found
+CONFIRMED: addCastePop phenotype callback -> object 'SP' not found
+CONFIRMED: buildUp phenotype callback -> object 'SP' not found
+CONFIRMED: buildUp Colony resetEvents -> object 'SP' not found
+CONFIRMED: supersede count dispatch -> object 'SP' not found
+CONFIRMED: split strength callback -> object 'SP' not found
+CONFIRMED: cross selectColonies -> object 'SP' not found
+CONFIRMED: cross getVirginQueens -> object 'SP' not found
+CONFIRMED: createCrossPlan custom callback -> callback parameter missing
+CONFIRMED: createMatingStationDCA custom callback -> callback parameter missing
+CONFIRMED: pullDroneGroupsFromDCA custom callback -> callback parameter missing
+CONFIRMED: cross custom callback -> callback parameter missing
+CONFIRMED: swarm custom callback -> callback parameter missing
+CONFIRMED: downsize default custom callback -> callback parameter missing
+CONFIRMED: calcColonyValue callback selects conflicting global SP
+PASS: 4 explicit-parameter positive controls, including corrected brood functions
