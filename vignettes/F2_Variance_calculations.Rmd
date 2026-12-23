@@ -4,7 +4,7 @@ date: "`r Sys.Date()`"
 output: rmarkdown::html_vignette
 bibliography: '`r normalizePath(if (file.exists("../inst/REFERENCES.bib")) "../inst/REFERENCES.bib" else system.file("REFERENCES.bib", package = "SIMplyBee", mustWork = TRUE), winslash = "/", mustWork = TRUE)`'
 vignette: >
-  %\VignetteIndexEntry{VarianceCalculations}
+  %\VignetteIndexEntry{Variance calculations between individual and colony level values}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 editor_options:
@@ -33,10 +33,11 @@ we would like to be able to use these to inform the individual-level trait defin
 This requires understanding how colony-level variances and covariances translate to
 individual-level variances and covariances, as well as vice-versa.
 
-This vignettes presents:
+This vignette presents:
+
 - the theory behind the relationship between individual-level and colony-level (co)variances,
 - the implementation of this theory in SIMplyBee, and
-- examples of implementation for when the workers's values are combined as a mean or a sum.
+- examples of implementation for when the workers' values are combined as a mean or a sum.
 
 # Theory: colony-level variance components
 
@@ -82,7 +83,8 @@ This relationship is given in Equation 4 of @brascamp2019Note,
 derived from Equation 24 of @brascamp2014Methods
 for a non-related and non-inbred population.
 
-TODO: At the moment we ignore the $a_{ss}$ part in this example by assuming unrelated DPQs.
+Here we assume unrelated DPQs, so $a_{ss}=0$. We will later compare
+sharing these DPQs across colonies with using distinct DPQs for each colony.
 
 $\sigma_{{g_q},{g_w}}=-0.35$
 
@@ -109,12 +111,11 @@ $T_q^2=\sigma_{g,q}^2/\sigma_{p,c}^2=0.20$
 
 $r_g = cor(g_w, g_q) \approx -0.50$ (the covariance above is rounded).
 
-TODO: show sensitivity to the number of workers - the larger the number of
-workers, the smaller the variance of the worker mean (towards a nonzero relatedness limit)
+As the number of workers increases, the variance of their mean approaches a
+nonzero relatedness limit. Averaging related workers does not remove all their
+genetic variation!
 
-$covA[1, 1] + nW * covA[2, 2] + 2 * k * covA[1, 2]$
-
-Let's run again the example from the quantitative genetics vignette
+Let's run the original, naive version of the quantitative genetics example
 to have some data to work with.
 In this example,
 we assumed that the contribution of workers was summed up
@@ -125,16 +126,17 @@ which assumed that workers' contributions were independent.
 What does this give us?
 
 ```{r load_variance_scripts, include = FALSE}
-# load shared variance helper functions for this vignette
+# Load the package mappings used below
 library("SIMplyBee")
-library("dplyr")
 library("ggplot2")
 ```
 
 ```{r FirstExampleFromQuanGenVignette}
 library(package = "SIMplyBee")
+set.seed(49)
 founderGenomes <- quickHaplo(nInd = 20, nChr = 16, segSites = 1000)
-SP <- SimParamBee$new(founderGenomes)
+SP <- SimParamBee$new(founderGenomes, csdChr = NULL)
+SP$nThreads <- 1L
 nQtlPerChr <- 100
 mean <- c(10, 10 / SP$nWorkers)
 varA <- c(1, 1 / SP$nWorkers)
@@ -153,8 +155,10 @@ colony <- cross(x = colony, drones = drones, checkCross = "warning")
 colony <- addWorkers(x = colony, nInd = 50)
 colony <- buildUp(colony)
 apiary <- createMultiColony(basePop[7:20])
-drones <- createDrones(basePop[1:5], nInd = 100)
-apiary <- cross(x = apiary, drones = drones, crossPlan = "create", checkCross = "warning")
+droneGroups <- lapply(seq_len(nColonies(apiary)), function(i) {
+  createDrones(basePop[1:5], nInd = 3)
+})
+apiary <- cross(x = apiary, drones = droneGroups, checkCross = "warning")
 apiary <- buildUp(apiary)
 colonyGv <- calcColonyGv(apiary)
 colonyPheno <- calcColonyPheno(apiary)
@@ -165,7 +169,8 @@ colonyPheno <- calcColonyPheno(apiary)
 
 In this example, we assumed that phenotypic variance on the individual level is
 about 1/4 due to genetic variation and about 3/4 due to environmental variation,
-but looking at colony genetic and phenotypic variances the ratio was about 1/2!
+but the colony ratio is different because related workers contribute covariance.
+The realised ratio also varies between simulations.
 
 Also, if we naively compute the expected colony-level variances based on our assumptions of worker-independence when
 setting individual-level variances, we get:
@@ -178,8 +183,8 @@ setting individual-level variances, we get:
 # Trait phenotypic variation - on a per honeybee level
 (covP <- covA + covE)
 
-(covA[1, 1] + SP$nWorkers * covA[2, 2] + 2 * covA[1, 2])
-(covP[1, 1] + SP$nWorkers * covP[2, 2] + 2 * covP[1, 2])
+(covA[1, 1] + SP$nWorkers * covA[2, 2]) # naive independent-bee model
+(covP[1, 1] + SP$nWorkers * covP[2, 2]) # same naive model
 ```
 Here, we see an even larger discrepancy between the assumed and realised colony-level genetic variance,
 where the realised values greatly exceed the assumed values.
@@ -208,8 +213,8 @@ $E(g_c) = \mu_{g_{q}} + n_w \mu_{g_{w}}$
 we are assuming here that $n_w$ is a fixed value, but if it is a random variable
 then we would have
 
-$E(g_c) = \mu_{g_{q}} + E(n_w) E(g_{w,w})$ using
-<https://en.wikipedia.org/wiki/Distribution_of_the_product_of_two_random_variables>
+$E(g_c) = \mu_{g_{q}} + E(n_w) E(g_{w,w})$ provided worker number is independent of worker effects. Otherwise we must
+also model how colony size and worker effects covary.
 
 $E(g_c) = \mu_{g_{q}} + \lambda_{n_w} \mu_{g_{w}}$
 
@@ -247,12 +252,14 @@ varA[1]
 x = getQueenGv(apiary, collapse = TRUE)[, "queenTrait"]
 var(x)
 # ... note that R's var() divides by n-1, which matters with small n
-popVar(x)
+popVar(matrix(x, ncol = 1))
 sum((x - mean[1])^2) / nColonies(apiary)
 
 ```
 
-Anyway, quite close!
+The realised variance need not equal the input in this small sample.
+Also, a mean squared deviation from the specified mean is not the same
+statistic as a variance centred on the realised mean.
 
 # B) Variance of a sum of workers effect in workers $Var(\Sigma_{i=1}^{n_w}(g_{i,w}))$
 
@@ -303,24 +310,22 @@ $Cov(g_{1,w}, g_{2,w}) = Cov(\frac{1}{2}g_{q,w} + g_{f,w}, \frac{1}{2}g_{q,w} + 
 
 $Cov(g_{1,w}, g_{2,w}) = Var(\frac{1}{2}g_{q,w}) + Var(g_{f,w})$
 
-assuming that mother and father are not related; further genetic variance
-between drones is in fact half the genetic variance between queens because they
-are haploid, so we get:
+assuming that mother and father are unrelated. Here $g_{f,w}$ denotes the
+haploid paternal contribution, with variance $\sigma^2_{g_w}/2$; it is not
+the doubled-haploid drone value stored in SIMplyBee. Thus we get:
 
-$Cov(g_{1,w}, g_{2,w}) = \frac{1}{4}\sigma^2_{g_w} + \frac{1}{4}\sigma^2_{g_w}$
+$Cov(g_{1,w}, g_{2,w}) = \frac{1}{4}\sigma^2_{g_w} + \frac{1}{2}\sigma^2_{g_w}$
 
-$Cov(g_{1,w}, g_{2,w}) = \frac{1}{2}\sigma^2_{g_w}$.
+$Cov(g_{1,w}, g_{2,w}) = \frac{3}{4}\sigma^2_{g_w}$.
 
-Every pair of super-sister workers adds $\frac{1}{2}\sigma^2_{g_w}$ to B - note
-that pair A-B adds this value, but so does the pair B-A, hence total is
-$2\frac{1}{2}\sigma^2_{g_w} = \sigma^2_{g_w}$. With $n_w$ workers we get
-$n_w n_w$ pairs (including with itself) or $n_w n_w - n_w$ pairs between
-different workers. The total covariance contribution is then
-$(n_w n_w - n_w)\frac{1}{2}\sigma^2_{g_w}$). In our case this would be:
+Every ordered pair of distinct super-sister workers adds
+$\frac{3}{4}\sigma^2_{g_w}$ to B. Both A-B and B-A appear in the variance
+of a sum. With $n_w$ workers there are $n_w(n_w-1)$ such pairs; the $n_w$
+diagonal terms are already in B1. In the all-super-sister case this gives:
 
 ```{r check_workers_variances2}
 (varSumWorkers <- nW * varA[2]) # B1
-(covSumWorkers <- (nW * nW - nW) * 1/2 * varA[2]) # B2
+(covSumWorkers <- (nW * nW - nW) * 3/4 * varA[2]) # B2
 varSumWorkers + covSumWorkers # B
 
 g <- calcColonyGv(apiary, mapCasteToColonyGv, queenTrait = NULL, workersTrait = "workersTrait")
@@ -330,20 +335,14 @@ sum((g - nW * mean[2])^2) / nColonies(apiary) # B
 popVar(g)
 ```
 
-If we would only have super-sisters we would have \~1 for B1, \~49.5 for B2, and
-\~50.5 for B, but with a mix of half-sisters and super-sisters we would have a
-lower value, which is what we see above, \~26.8 for B.
+With 100 workers and individual variance 0.01, this gives 1 for B1,
+74.25 for B2, and 75.25 in total. Our actual apiary contains several fathers,
+so this all-super-sister calculation is a useful comparison, not its prediction.
 
-TODO: Define the setting above in intro or start of M&M - We also can have
-full-sisters, where the mother is obviously the same, but the fathers are
-different, yet they come from the same mother, which is equivalent to a
-full-sibs case in diploid species. We will assume in this work that we have
-unrelated queens and unrelated drones (=base pop) - our aim is to set variances
-in such a base population - to get the scale or the variances right. In
-simulation of our base population we generated drones from virgin queens, which
-means that our drones can in fact be brothers, so our realised variances might
-be a bit off compared to this theory. But this is fine, we are mostly trying to
-get the order of variances correct.
+We can also have workers with different fathers from the same DPQ. Their
+relationship is 1/2: a shared maternal contribution of 1/4 and covariance
+between their paternal contributions of 1/4. We call these full-sisters here.
+Workers with fathers from unrelated DPQs share only the maternal 1/4.
 
 So, now we need to work out B2 with a mix of half-sisters and super-sisters :(
 Sister workers are related only due to having the same mother, assuming that
@@ -359,64 +358,46 @@ $Cov(g_{1,w}, g_{2,w}) = Var(\frac{1}{2}g_{q,w})$
 
 $Cov(g_{1,w}, g_{2,w}) = \frac{1}{4}Var(g_{q,w})$
 
-Hence every pair of half-sister workers adds $\frac{1}{4}\sigma^2_{g_w}$ to B
-(note, this is $2\frac{1}{4}\sigma^2_{g_w}$ for A-B and B-A pairs!). With $n_w$
-workers and $n_f$ fathers we have $\frac{n_w}{n_f}$ workers per father. Further,
-we have $n_f$ groups of super-sisters and $n_f n_f - n_f$ pairs of sister
-groups. Assuming that half-sister groups are the same size, we have
-$n_f \frac{n_w}{n_f} \frac{n_w}{n_f} = n_w \frac{n_w}{n_f} = \frac{n^2_w}{n_f}$
-pairs of super-sisters and $(n_f n_f - n_f) \frac{n_w}{n_f} \frac{n_w}{n_f}$ -
-this is
-$n_f (n_f - 1) \frac{n_w}{n_f} \frac{n_w}{n_f} = (n_f - 1) n_w \frac{n_w}{n_f} = \frac{ (n_f - 1) n^2_w}{n_f}$.
-Is this correct?
+Hence every ordered pair of half-sister workers adds
+$\frac{1}{4}\sigma^2_{g_w}$ to B. How many pairs do we have?
+For exactly equal worker numbers per father, the number of distinct
+super-sister pairs is $n_w^2/n_f-n_w$. The subtraction matters: otherwise we
+count each worker's variance twice! The remaining $n_w^2(1-1/n_f)$ pairs
+have different fathers.
 
 ```{r pairs_of_workers}
-(nF <- nFathers(colony))
-nW * nW
-(a <- nW * nW / nF)
-(b <- (nF - 1) * nW * nW / nF)
-a+b
-#TODO define nDPQ
+nF <- 15
+nDPQ <- 5
+# Expected pair counts for random, uniform worker allocation to fathers
+n_SS <- nW * (nW - 1) / nF
+n_FS <- nW * (nW - 1) * (1 / nDPQ - 1 / nF)
+n_HS <- nW * (nW - 1) * (1 - 1 / nDPQ)
+c(diagonal = nW, superSisters = n_SS, fullSisters = n_FS, halfSisters = n_HS)
+(nW + n_SS + n_FS + n_HS) == nW^2
 ```
 
-Looks like!
-
-So, super-sister pairs add $\frac{n^2_w}{n_f} \frac{1}{2}\sigma^2_{g_w}$ and
-half-sister pairs add $\frac{ (n_f - 1) n^2_w}{n_f} \frac{1}{4}\sigma^2_{g_w}$.
-Let's test this:
+Looks like! Notice that we used random allocation in this simulation, not
+exactly equal worker numbers per father. Expected counts therefore use
+$n_w(n_w-1)$ and the probabilities $1/n_f$, $1/n_{DPQ}-1/n_f$, and
+$1-1/n_{DPQ}$. Later we will count the actual pairs from worker pedigrees.
 
 ```{r check_workers_variances3}
-(varSumWorkers <- nW * varA[2]) # B1
-(covSumWorkersSuperSisters <- (nW * nW / nF) * 0.75 * varA[2]) # B2 in super-sisters ERROR: SHOULD BE 0.75
-(covSumWorkersHalfSisters <- ((nF - 1) * nW * nW / nF) * 0.25 * varA[2]) # B2 in half-sisters
-varSumWorkers + covSumWorkersSuperSisters + covSumWorkersHalfSisters # B
-
-g <- calcColonyGv(apiary, mapCasteToColonyGv, queenTrait = NULL, workersTrait = "workersTrait")
-var(g) # B
-# ... note that R's var() divides by n-1, which matters with small n
-sum((g - SP$nWorkers * mean[2])^2) / nColonies(apiary) # B
+(varSumWorkers <- nW * varA[2])
+(covSumWorkers <- (0.75 * n_SS + 0.50 * n_FS + 0.25 * n_HS) * varA[2])
+varSumWorkers + covSumWorkers
+g <- calcColonyGv(apiary, queenTrait = NULL, workersTrait = "workersTrait")
+var(as.numeric(g))
 ```
 
-Cool - very close!!! There can be some difference because the formulae above
-assume that we have fixed sizes of half-sister and super-sister groups. Also,
-there can be full-sisters in there as well!!!
+The analytical value is a marginal expectation. Fourteen colonies sharing five
+DPQs need not reproduce it: shared ancestry also creates covariance between
+colonies. Sampling more workers does not remove this between-colony dependence.
 
-TODO: We could also add full-sisters: To do this, we would have to assume how
-many brother drones we use to figure out the grups
+What if $n_w$ is random? Then colony size and its association with individual
+effects also contribute to variance. We keep size fixed here so we can see
+exactly what the genetic mapping and rescaling do.
 
-TODO: What if $n_w$ is a random variable? Following
-<https://en.wikipedia.org/wiki/Distribution_of_the_product_of_two_random_variables>
-we would use:
-
-$Var(XY) = (Var(X) + E(X)^2) (Var(Y) + E(Y)^2) - E(X)^2 E(Y)^2$
-
-but this is for two variables, while I have $n_w$ genetic values, so this
-reference result is not that useful in our case! Well, if $n_w$ varies between
-colonies, this must boost variance of colony-level genetic values significantly,
-because kind of start calculating variance between apples (small colonies) and
-oranges (large colonies).
-
-# C) Covariance between the two $2Cov(g_{q,q}, \Sigma_{i-1}^{n_w}(g_{i,w}))$.
+# C) Covariance between the two $2Cov(g_{q,q}, \Sigma_{i=1}^{n_w}(g_{i,w}))$.
 
 Let's repeat:
 
@@ -445,10 +426,7 @@ $2Cov(g_{q,q}, \Sigma_{i=1}^{n_w}(g_{i,w})) = 2 n_w \frac{1}{2}Cov(g_{q,q}, g_{q
 $2Cov(g_{q,q}, \Sigma_{i=1}^{n_w}(g_{i,w})) = n_w \sigma_{g_{q},g_{w}}$
 
 ```{r check_workers_variances4}
-nDPQ = 5
-n_SS = (nW * nW / nF) - nW
-n_FS = (nW * nW / nDPQ) -  (nW * nW / nF)
-n_HS = (nW * nW / nDPQ) * (nDPQ - 1)
+# Use the expected random-allocation pair counts calculated above.
 
 (n_SS + n_FS + n_HS + nW) == nW * nW
 
@@ -467,7 +445,7 @@ print("Part B2 in half-sisters")
 print("Part B combined")
 (varCovSumWorkers_A <- varSumWorkers_A + covSumWorkersSuperSisters_A + covSumWorkersFullSisters_A + covSumWorkersHalfSisters_A) # B
 print("Part C")
-(covQueenSumWorkers_A <- nW * covA[1, 2]) # C
+(covQueenSumWorkers_A <- nW / 2 * covA[1, 2]) # covariance; C is twice this
 
 print("Part A + B + C")
 varQueen_A + varCovSumWorkers_A + 2*covQueenSumWorkers_A
@@ -479,7 +457,9 @@ popVar(g)
 sum((g - (mean(g)))^2) / nColonies(apiary)
 ```
 
-Bingo for genetic variance.
+The three parts now give the analytical genetic variance. We should compare
+this prediction with the realised variance without expecting exact agreement
+in one small, related apiary.
 
 ```{r}
 
@@ -490,10 +470,11 @@ print("Part A")
 print("Part B1")
 (varSumWorkers_E <- nW * varE[2]) # B1, there is not environmental covariance between workers, so no B2
 print("Part C")
-(covQueenSumWorkers_E <- nW * covE[1, 2]) # C - both genetic and env cove here? TODO
+(covQueenSumWorkers_E <- 0) # environments are independent BETWEEN bees
 
 print("Part A + B + C f")
-varQueen_A + varCovSumWorkers_A + covQueenSumWorkers_A + varQueen_E + varSumWorkers_E + covQueenSumWorkers_E
+varQueen_A + varCovSumWorkers_A + 2 * covQueenSumWorkers_A +
+  varQueen_E + varSumWorkers_E + 2 * covQueenSumWorkers_E
 
 p <- colonyPheno
 var(p)
@@ -501,298 +482,230 @@ popVar(p)
 sum((p - (mean(p)))^2) / nColonies(apiary)
 ```
 
-And very close for phenotypic too, but we need to check some part above!
+The within-bee environmental correlation does not contribute queen–worker
+environmental covariance: these effects are expressed in different bees.
+Realised genetic and environmental deviations can still covary by chance,
+so a realised phenotypic variance need not equal the sum of their variances.
 
 # SIMplyBee implementation
 
-We have developed a set of functions that use the theory explained above to:
-(i) calculate expected colony-level variances
-and covariances based on the provided individual-level variances and covariances: `mapIndToColonyVar()`
-(ii) calculate the required individual-level variances and covariances to achieve the desired
-colony-level variances and covariances: `mapColonyToIndVar()`
+We have developed two functions using the theory above:
+`mapIndToColonyVar()` calculates expected colony components from individual
+components, and `mapColonyToIndVar()` goes the other way. Let's use the latter
+to set the traits, then the former to check what we have set.
 
 # Example: summarising worker effects as a sum
 
-Let's see how these work in practice. We will use the same example as above, so let's just recall what values we've set.
-Note again, that we are summarising the workers' effects as a sum, so we naively set the individual-level variance for the worker effect
-to be $1/nWorkers$ of the desired colony-level variance for the worker effect.
+Let's start with a fresh simulation. We want queen and worker-group genetic
+variances of 1, a correlation of -0.3, and environmental variances of 1.5 each.
+So the total genetic variance is $1+1+2(-0.3)=1.4$ and the environmental
+variance is 3. These are illustrative targets.
 
-Let's start off with a fresh simulation.
-
-```{r}
-founderGenomes <- quickHaplo(nInd = 20, nChr = 16, segSites = 1000)
-SP <- SimParamBee$new(founderGenomes)
-nQtlPerChr <- 100
-mean <- c(10, 10 / SP$nWorkers)
-varA <- c(1, 1 / SP$nWorkers)
-corA <- matrix(data = c( 1.0, -0.5,
-                        -0.5,  1.0), nrow = 2, byrow = TRUE)
-SP$addTraitA(nQtlPerChr = nQtlPerChr, mean = mean, var = varA, corA = corA,
-             name = c("queenTrait", "workersTrait"))
-varE <- c(3, 3 / SP$nWorkers)
-corE <- matrix(data = c(3.0, 0.3,
-                        0.3, 3.0), nrow = 2, byrow = TRUE)
-SP$setVarE(varE = varE, corE = corE)
-basePop <- createVirginQueens(founderGenomes, n = 20)
-drones <- createDrones(x = basePop[1:5], nInd = 3)
-colony <- createColony(x = basePop[6])
-colony <- cross(x = colony, drones = drones, checkCross = "warning")
-colony <- addWorkers(x = colony, nInd = 50)
-colony <- buildUp(colony)
-apiary <- createMultiColony(basePop[7:20])
-drones <- createDrones(basePop[1:5], nInd = 100)
-apiary <- cross(x = apiary, drones = drones, crossPlan = "create", checkCross = "warning")
-apiary <- buildUp(apiary)
+```{r inverse_sum}
+nW <- 60
+nF <- 6
+nDPQ <- 2
+ind <- mapColonyToIndVar(
+  varAQueen = 1, varAWorkerGroup = 1, corAQueenWorkerGroup = -0.3,
+  varEQueen = 1.5, varEWorkerGroup = 1.5, corEQueenWorkerGroup = 0,
+  nW = nW, nF = nF, nDPQ = nDPQ, workersFUN = "sum")
+c(queen = ind$varAQueen, worker = ind$varAWorker,
+  correlation = ind$corAQueenWorker)
+forwardArgs <- ind[names(formals(mapIndToColonyVar))]
+# The inverse cannot identify within-bee environmental correlation.
+forwardArgs$corEQueenWorker <- 0
+expected <- do.call(mapIndToColonyVar, forwardArgs)
+c(genetic = expected$varAColony, environmental = expected$varEColony)
 ```
 
-Now, let's compute the corresponding colony-level variances and covariances using the `mapIndToColonyVar()` function.
-```{r mapIndToColonyVar_sum}
-# When the function to summarise worker effects is SUM
-calcColonyValues <- mapIndToColonyVar(varA_q = varA[1],
-                  varA_w= varA[2],
-                  corA_qw = corA[1, 2],
-                  varE_q = varE[1],
-                  varE_w = varE[2],
-                  corE_qw = corE[1, 2],
-                  nW = nW, nF = nF,
-                  nDPQ = nDPQ,
-                  workersFUN = "sum")
+Where did the worker coefficient come from? Let's calculate it ourselves.
+For a sum we use weight 1; for a mean we use weight $1/n_w$.
 
-calcColonyValues$varA_c
-colonyGv <- calcColonyGv(apiary, FUN = mapCasteToColonyGv, workersFUN = colSums)
-var(colonyGv)
+```{r coefficients_by_hand}
+randomPairs <- c(SS = nW * (nW - 1) / nF,
+                 FS = nW * (nW - 1) * (1 / nDPQ - 1 / nF),
+                 HS = nW * (nW - 1) * (1 - 1 / nDPQ))
+workerCoefficient <- nW + sum(randomPairs * c(0.75, 0.50, 0.25))
+queenWorkerCoefficient <- nW / 2
+environmentCoefficient <- nW
+c(worker = workerCoefficient, queenWorker = queenWorkerCoefficient,
+  environment = environmentCoefficient)
+stopifnot(abs(ind$varAWorker * workerCoefficient - 1) < 1e-12)
 ```
-We see that the realised and calculated colony-level variances match quite closely.
-
-Now, let's do it the other way around. This is a more realistic scenario since you would normally obtain
-the colony-level variances and covariances from the literature and would want to recreate them using simulation.
-Here, we assume, you obtain a separate estimate for the queen and for the worker trait.
-Let's say we want to achieve the following colony-level variances and covariances:
-```{r mapColonyToIndVar_sum}
-varA_q <- 1
-varA_wbar <- 1
-corA_qwbar <- -0.5
-
-varE_q <- 3
-varE_wbar <- 3
-corE_qwbar <- 0.3
-
-nW <- 100
-nF <- 15
-nDPQ <- 5
-
-calcIndValues <- mapColonyToIndVar(varA_q = varA_q, varA_wbar = varA_wbar, corA_qwbar = corA_qwbar,
-                                varE_q = varE_q, varE_wbar = varE_wbar, corE_qwbar = corE_qwbar,
-                                nW = nW, nF = nF, nDPQ = nDPQ, workersFUN = "sum")
-```
-Now, let's use these calculated individual-level variances and covariances to simulate a new population and check if we achieve the desired colony-level variances and covariances.
-
-
-```{r example_sum}
-founderGenomes <- quickHaplo(nInd = 20, nChr = 16, segSites = 1000)
-SP <- SimParamBee$new(founderGenomes)
-SP$nWorkers = nW
-SP$nFathers = nF
-nQtlPerChr <- 100
-mean <- c(0, 0)
-varA <- c(calcIndValues$varA_q, calcIndValues$varA_w)
-corA <- matrix(data = c( 1.0, calcIndValues$corA_qw,
-                        calcIndValues$corA_qw,  1.0), nrow = 2, byrow = TRUE)
-SP$addTraitA(nQtlPerChr = nQtlPerChr, mean = mean, var = varA, corA = corA,
-            name = c("queenTrait", "workersTrait"))
-varE <- c(calcIndValues$varE_q, calcIndValues$varE_w)
-corE <- matrix(data = c(1.0, calcIndValues$corE_qw,
-                        calcIndValues$corE_qw, 1.0), nrow = 2, byrow = TRUE)
-SP$setVarE(varE = varE, corE = corE)
-basePop <- createVirginQueens(founderGenomes, n = 20)
-
-drones <- createDrones(x = basePop[1:nDPQ], nInd = 3)
-colony <- createColony(x = basePop[nDPQ+1])
-colony <- cross(x = colony, drones = drones, checkCross = "warning")
-colony <- addWorkers(x = colony, nInd = 50)
-colony <- buildUp(colony)
-apiary <- createMultiColony(basePop[7:20])
-drones <- createDrones(basePop[1:nDPQ], nInd = 100)
-apiary <- cross(x = apiary, drones = drones, crossPlan = "create", checkCross = "warning")
-apiary <- buildUp(apiary)
-
-# Get the realised numbers
-real_A_q <- calcColonyGv(apiary, mapCasteToColonyGv, queenTrait = 1, workersTrait = NULL)
-real_varA_q <- popVar(real_A_q)
-real_A_wbar <- calcColonyGv(apiary, mapCasteToColonyGv, queenTrait = NULL, workersTrait = 2, workersFUN = colSums)
-real_varA_wbar <- popVar(real_A_wbar)
-real_A_c <- calcColonyGv(apiary, mapCasteToColonyGv, queenTrait = 1, workersTrait = 2, workersFUN = colSums)
-real_varA_c <- popVar(real_A_c)
-
-real_P_q <- calcColonyPheno(apiary, mapCasteToColonyPheno, queenTrait = 1, workersTrait = NULL)
-real_E_q <- real_P_q - real_A_q
-real_varE_q <- popVar(real_E_q)
-real_P_wbar <- calcColonyPheno(apiary, mapCasteToColonyPheno, queenTrait = NULL, workersTrait = 2, workersFUN = colSums)
-real_E_wbar <- real_P_wbar - real_A_wbar
-real_varE_wbar <- popVar(real_E_wbar)
-real_P_c <- calcColonyPheno(apiary, mapCasteToColonyPheno, queenTrait = 1, workersTrait = 2, workersFUN = colSums)
-real_E_c <- real_P_c - real_A_c
-real_varE_c <- popVar(real_E_c)
-
-variances <- data.frame(set_varA_q = varA_q, real_varA_q = real_varA_q[1,1],
-                        set_varA_wbar = varA_wbar, real_varA_wbar = real_varA_wbar[1,1],
-                        real_varA_c = real_varA_c[1,1],
-                        set_varE_q = varE_q, real_varE_q = real_varE_q[1,1],
-                        set_varE_wbar = varE_wbar, real_varE_wbar = real_varE_wbar[1,1],
-                        real_varE_c = real_varE_c[1,1],
-                        fun = "sum")
-
-# Plot the results
-variancesLong <- variances %>%
-  tidyr::pivot_longer(cols = -c(fun), names_to = "VarType", values_to = "Var")
-variancesLong$RealCalc <- sapply(strsplit(as.character(variancesLong$VarType), "_"), "[", 1)
-# Extract the second and third elements and paste them together to get the variance type for plotting
-variancesLong$VarTypePlot <- paste0(sapply(strsplit(as.character(variancesLong$VarType), "_"), "[", 2), "_", sapply(strsplit(as.character(variancesLong$VarType), "_"), "[", 3))
-
-variancesLong$VarTypePlot <- factor(variancesLong$VarTypePlot, levels = c("varA_q", "varA_wbar", "varA_c",
-                                                                        "varE_q", "varE_wbar", "varE_c"))
-
-variancesLong |>   filter(VarTypePlot %in% c("varA_q", "varA_wbar", "varE_q", "varE_wbar")) |>
-  ggplot(aes(x = VarTypePlot, y = Var, fill = RealCalc)) +
-  geom_col(position = "dodge") +
-  facet_wrap(. ~fun, scales = "free") +
-  theme_bw(base_size = 20) +
-  scale_fill_manual(values = c("#D55E00", "#084159"))  # one color per RealCalc level (set/real)
-```
-
-As we see, we are pretty much on point with matching the desired values! There is of course the element of stochasticity and
-the limited samples size.
-
 
 # Example: summarising worker effects as a mean
-Let's repeat all of the above using a mean to summarise workers' values.
-For this, we set the individual-level variance for the worker effect the same as the desired colony-level variance.
-For this, we need to resimulate our apiary.
 
-```{r simulation_mean}
-founderGenomes <- quickHaplo(nInd = 20, nChr = 16, segSites = 1000)
-SP <- SimParamBee$new(founderGenomes)
-nQtlPerChr <- 100
-mean <- c(10, 10)
-varA <- c(1, 1)
-corA <- matrix(data = c( 1.0, -0.5,
-                        -0.5,  1.0), nrow = 2, byrow = TRUE)
-SP$addTraitA(nQtlPerChr = nQtlPerChr, mean = mean, var = varA, corA = corA,
-             name = c("queenTrait", "workersTrait"))
-varE <- c(3, 3 / SP$nWorkers)
-corE <- matrix(data = c(3.0, 0.3,
-                        0.3, 3.0), nrow = 2, byrow = TRUE)
-SP$setVarE(varE = varE, corE = corE)
-basePop <- createVirginQueens(founderGenomes, n = 20)
-drones <- createDrones(x = basePop[1:5], nInd = 3)
-colony <- createColony(x = basePop[6])
-colony <- cross(x = colony, drones = drones, checkCross = "warning")
-colony <- addWorkers(x = colony, nInd = 50)
-colony <- buildUp(colony)
-apiary <- createMultiColony(basePop[7:20])
-drones <- createDrones(basePop[1:5], nInd = 100)
-apiary <- cross(x = apiary, drones = drones, crossPlan = "create", checkCross = "warning")
-apiary <- buildUp(apiary)
+Let's repeat the mapping using a mean. The worker variance coefficient is now
+divided by $n_w^2$, the queen–worker covariance coefficient by $n_w$, and the
+worker environmental coefficient by $n_w^2$. Notice that we cannot simply use
+the same individual worker variance for sums and means!
+
+```{r inverse_mean}
+indMean <- mapColonyToIndVar(
+  varAQueen = 1, varAWorkerGroup = 1, corAQueenWorkerGroup = -0.3,
+  varEQueen = 1.5, varEWorkerGroup = 1.5, corEQueenWorkerGroup = 0,
+  nW = nW, nF = nF, nDPQ = nDPQ, workersFUN = "mean")
+c(sum = ind$varAWorker, mean = indMean$varAWorker)
+stopifnot(abs(indMean$varAWorker / ind$varAWorker - nW^2) < 1e-8)
 ```
 
-Let's again compute the corresponding colony-level variances and covariances using the `mapIndToColonyVar()` function.
-```{r mapIndToColonyVar_mean}
-# When the function to summarise worker effects is MEAN
-calcColonyValues <- mapIndToColonyVar(varA_q = varA[1],
-                  varA_w= varA[2],
-                  corA_qw = corA[1, 2],
-                  varE_q = varE[1],
-                  varE_w = varE[2],
-                  corE_qw = corE[1, 2],
-                  nW = nW, nF = nF,
-                  nDPQ = nDPQ,
-                  workersFUN = "mean")
+# Two mating designs: what have we actually simulated?
 
-calcColonyValues$varA_c
-colonyGv <- calcColonyGv(apiary, FUN = mapCasteToColonyGv, workersFUN = colMeans)
-var(colonyGv)
+We will use 40 colonies. In the first design they share two DPQs; in the second,
+each colony has its own two distinct DPQs. Each queen mates with six distinct
+drones, three per DPQ, and workers sample those fathers at random. CSD is off
+so every colony has exactly 60 workers. The theoretical marginal coefficients
+are the same, but sharing DPQs creates covariance between colonies.
+
+For equally distributed colonies, $E[s_C^2]=V_C-\overline{Cov}(C_i,C_j)$.
+Thus an expected marginal variance and the expected sample variance within
+an apiary need not be equal. We will calibrate the realised sample variance
+for the mating design we have actually simulated, using `var()` throughout.
+
+Here are small helpers to create colonies and collect the A, B and C components.
+The callbacks bind `SP` explicitly because `calcColonyValue()` does not forward
+its `simParamBee` argument to the mapping callback.
+
+```{r simulation_helpers}
+colonyComponents <- function(x, workersFUN, SP) {
+  # Bind SP explicitly: calcColonyValue does not forward it to FUN.
+  gvMap <- function(x, ...) mapCasteToColonyGv(x, simParamBee = SP, ...)
+  phenoMap <- function(x, ...) mapCasteToColonyPheno(x, simParamBee = SP, ...)
+  aggregate <- if (workersFUN == "sum") colSums else colMeans
+  q <- as.numeric(calcColonyGv(x, FUN = gvMap, simParamBee = SP, queenTrait = 1, workersTrait = NULL))
+  w <- as.numeric(calcColonyGv(x, FUN = gvMap, simParamBee = SP, queenTrait = NULL, workersTrait = 2,
+                             workersFUN = aggregate))
+  p <- as.numeric(calcColonyPheno(x, FUN = phenoMap, simParamBee = SP, queenTrait = 1, workersTrait = 2,
+                                 workersFUN = aggregate))
+  c(queen = var(q), workers = var(w), covariance = cov(q, w),
+    correlation = cor(q, w), colony = var(q + w),
+    environment = var(p - q - w), phenotype = var(p))
+}
+
+# Each queen mates to six distinct drones, three from each of two DPQs.
+# The DPQs are either shared across colonies or distinct for every colony.
+makeReference <- function(basePop, SP, design, nColonies = 40L) {
+  packages <- lapply(seq_len(nColonies), function(i) {
+    dpq <- if (design == "shared") nColonies + 1:2 else nColonies + 2L * (i - 1L) + 1:2
+    createDrones(basePop[dpq], nInd = 3, simParamBee = SP)
+  })
+  apiary <- createMultiColony(basePop[seq_len(nColonies)], simParamBee = SP)
+  apiary <- cross(apiary, drones = packages, simParamBee = SP)
+  buildUp(apiary, nWorkers = 60, nDrones = 2, simParamBee = SP)
+}
 ```
-We again see that the realised and calculated colony-level variances match very closely.
 
-And for the other way around:
-```{r mapColonyToIndVar_mean}
-calcIndValues <- mapColonyToIndVar(varA_q = varA_q, varA_wbar = varA_wbar, corA_qwbar = corA_qwbar,
-                                varE_q = varE_q, varE_wbar = varE_wbar, corE_qwbar = corE_qwbar,
-                                nW = nW, nF = nF, nDPQ = nDPQ, workersFUN = "sum")
+We can keep the same bees and refresh their genetic values after rescaling.
+As in the quantitative genetics vignette, we preserve environmental deviations
+and refresh every caste, including fathers stored inside queens.
+
+```{r refresh_helper}
+refreshBees <- function(x, SP) {
+  if (is.null(x)) return(x)
+  if (is(x, "MultiColony")) {
+    x@colonies <- lapply(x@colonies, refreshBees, SP = SP)
+  } else if (is(x, "Colony")) {
+    for (caste in c("queen", "workers", "drones", "virginQueens")) {
+      slot(x, caste) <- refreshBees(slot(x, caste), SP)
+    }
+  } else if (is(x, "Pop")) {
+    residual <- x@pheno - x@gv
+    if (x@nInd > 0L) {
+      x <- AlphaSimR::resetPop(x, simParam = SP)
+      x@pheno <- x@gv + residual
+    }
+    if (length(x@misc$fathers)) {
+      x@misc$fathers <- lapply(x@misc$fathers, refreshBees, SP = SP)
+    }
+  } else stop("Expected Pop, Colony, MultiColony, or NULL")
+  x
+}
 ```
-Now, let's use these calculated individual-level variances and covariances to simulate a new population and check if we achieve the desired colony-level variances and covariances.
 
+Now let's do it! We reuse the same seed for sums and means so these are the
+same genetic experiment expressed on different individual worker scales.
 
-```{r example_mean}
-founderGenomes <- quickHaplo(nInd = 20, nChr = 16, segSites = 1000)
-SP <- SimParamBee$new(founderGenomes)
-SP$nWorkers = nW
-SP$nFathers = nF
-nQtlPerChr <- 100
-mean <- c(0, 0)
-varA <- c(calcIndValues$varA_q, calcIndValues$varA_w)
-corA <- matrix(data = c( 1.0, calcIndValues$corA_qw,
-                        calcIndValues$corA_qw,  1.0), nrow = 2, byrow = TRUE)
-SP$addTraitA(nQtlPerChr = nQtlPerChr, mean = mean, var = varA, corA = corA,
-            name = c("queenTrait", "workersTrait"))
-varE <- c(calcIndValues$varE_q, calcIndValues$varE_w)
-corE <- matrix(data = c(1.0, calcIndValues$corE_qw,
-                        calcIndValues$corE_qw, 1.0), nrow = 2, byrow = TRUE)
-SP$setVarE(varE = varE, corE = corE)
-basePop <- createVirginQueens(founderGenomes, n = 20)
+```{r simulate_map_and_calibrate}
+comparisons <- list()
+coefficientChecks <- list()
+for (design in c("shared", "distinct")) {
+  for (aggregation in c("sum", "mean")) {
+    set.seed(49)
+    founderGenomes <- quickHaplo(nInd = 120, nChr = 4, segSites = 200)
+    SP <- SimParamBee$new(founderGenomes, nWorkers = nW, nFathers = nF,
+                          csdChr = NULL)
+    SP$nThreads <- 1L
+    ind <- mapColonyToIndVar(
+      varAQueen = 1, varAWorkerGroup = 1, corAQueenWorkerGroup = -0.3,
+      varEQueen = 1.5, varEWorkerGroup = 1.5, corEQueenWorkerGroup = 0,
+      nW = nW, nF = nF, nDPQ = nDPQ, workersFUN = aggregation)
+    mean <- c(10, if (aggregation == "sum") 10 / nW else 10)
+    varA <- c(ind$varAQueen, ind$varAWorker)
+    SP$addTraitA(100, mean = mean, var = varA,
+      corA = matrix(c(1, ind$corAQueenWorker, ind$corAQueenWorker, 1), 2),
+      name = c("queenTrait", "workersTrait"))
+    SP$setVarE(varE = c(ind$varEQueen, ind$varEWorker))
+    basePop <- createVirginQueens(founderGenomes, simParamBee = SP)
+    apiary <- makeReference(basePop, SP, design)
+    before <- colonyComponents(apiary, aggregation, SP)
 
-drones <- createDrones(x = basePop[1:nDPQ], nInd = 3)
-colony <- createColony(x = basePop[nDPQ+1])
-colony <- cross(x = colony, drones = drones, checkCross = "warning")
-colony <- addWorkers(x = colony, nInd = 50)
-colony <- buildUp(colony)
-apiary <- createMultiColony(basePop[7:20])
-drones <- createDrones(basePop[1:nDPQ], nInd = 100)
-apiary <- cross(x = apiary, drones = drones, crossPlan = "create", checkCross = "warning")
-apiary <- buildUp(apiary)
+    # Since we simulated the pedigree, count ACTUAL ordered worker pairs.
+    example <- apiary@colonies[[1]]
+    fathers <- example@queen@misc$fathers[[1]]
+    workerFather <- example@workers@father
+    workerDPQ <- fathers@mother[match(workerFather, fathers@id)]
+    sameFather <- outer(workerFather, workerFather, "==")
+    sameDPQ <- outer(workerDPQ, workerDPQ, "==")
+    distinctPair <- row(sameFather) != col(sameFather)
+    pairs <- c(SS = sum(sameFather & distinctPair),
+               FS = sum(!sameFather & sameDPQ), HS = sum(!sameDPQ))
+    stopifnot(sum(pairs) + nW == nW^2)
+    weight <- if (aggregation == "sum") 1 else 1 / nW
+    realisedPedigreeCoefficient <- weight^2 *
+      (nW + sum(pairs * c(0.75, 0.50, 0.25)))
+    coefficientChecks[[length(coefficientChecks) + 1L]] <- data.frame(
+      design, aggregation, expected = weight^2 * workerCoefficient,
+      actualPedigree = realisedPedigreeCoefficient,
+      empiricalVarianceRatio = before["workers"] / varA[2])
 
-# Get the realised numbers
-real_A_q <- calcColonyGv(apiary, mapCasteToColonyGv, queenTrait = 1, workersTrait = NULL)
-real_varA_q <- popVar(real_A_q)
-real_A_wbar <- calcColonyGv(apiary, mapCasteToColonyGv, queenTrait = NULL, workersTrait = 2, workersFUN = colSums)
-real_varA_wbar <- popVar(real_A_wbar)
-real_A_c <- calcColonyGv(apiary, mapCasteToColonyGv, queenTrait = 1, workersTrait = 2, workersFUN = colSums)
-real_varA_c <- popVar(real_A_c)
-
-real_P_q <- calcColonyPheno(apiary, mapCasteToColonyPheno, queenTrait = 1, workersTrait = NULL)
-real_E_q <- real_P_q - real_A_q
-real_varE_q <- popVar(real_E_q)
-real_P_wbar <- calcColonyPheno(apiary, mapCasteToColonyPheno, queenTrait = NULL, workersTrait = 2, workersFUN = colSums)
-real_E_wbar <- real_P_wbar - real_A_wbar
-real_varE_wbar <- popVar(real_E_wbar)
-real_P_c <- calcColonyPheno(apiary, mapCasteToColonyPheno, queenTrait = 1, workersTrait = 2, workersFUN = colSums)
-real_E_c <- real_P_c - real_A_c
-real_varE_c <- popVar(real_E_c)
-
-variances <- data.frame(set_varA_q = varA_q, real_varA_q = real_A_q[1,1],
-                        set_varA_wbar = varA_wbar, real_varA_wbar = real_varA_wbar[1,1],
-                        real_varA_c = real_varA_c[1,1],
-                        set_varE_q = varE_q, real_varE_q = real_varE_q[1,1],
-                        set_varE_wbar = varE_wbar, real_varE_wbar = real_varE_wbar[1,1],
-                        real_varE_c = real_varE_c[1,1],
-                        fun = "sum")
-
-# Plot the results
-variancesLong <- variances %>%
-  tidyr::pivot_longer(cols = -c(fun), names_to = "VarType", values_to = "Var")
-variancesLong$RealCalc <- sapply(strsplit(as.character(variancesLong$VarType), "_"), "[", 1)
-# Extract the second and third elements and paste them together to get the variance type for plotting
-variancesLong$VarTypePlot <- paste0(sapply(strsplit(as.character(variancesLong$VarType), "_"), "[", 2), "_", sapply(strsplit(as.character(variancesLong$VarType), "_"), "[", 3))
-
-variancesLong$VarTypePlot <- factor(variancesLong$VarTypePlot, levels = c("varA_q", "varA_wbar", "varA_c",
-                                                                        "varE_q", "varE_wbar", "varE_c"))
-
-variancesLong |>   filter(VarTypePlot %in% c("varA_q", "varA_wbar", "varE_q", "varE_wbar")) |>
-  ggplot(aes(x = VarTypePlot, y = Var, fill = RealCalc)) +
-  geom_col(position = "dodge") +
-  facet_wrap(. ~fun, scales = "free") +
-  theme_bw(base_size = 20) +
-  scale_fill_manual(values = c("#D55E00", "#084159"))  # one color per RealCalc level (set/real)
+    # Common scaling targets TOTAL colony genetic variance.
+    varianceFactor <- ind$varAColony / before["colony"]
+    SP$rescaleTraits(mean = mean, var = varA * unname(varianceFactor),
+                     varEnv = rep(0, 2), varGxE = rep(1e-6, 2))
+    basePop <- refreshBees(basePop, SP)
+    apiary <- refreshBees(apiary, SP)
+    after <- colonyComponents(apiary, aggregation, SP)
+    stopifnot(abs(after["colony"] - ind$varAColony) < 1e-10)
+    comparisons[[length(comparisons) + 1L]] <- data.frame(
+      design, aggregation, stage = c("before", "after"),
+      rbind(before, after), row.names = NULL)
+  }
+}
+knitr::kable(do.call(rbind, coefficientChecks), digits = 4, row.names = FALSE)
+knitr::kable(do.call(rbind, comparisons), digits = 4, row.names = FALSE)
 ```
+
+Now we can distinguish three things: the expected pedigree coefficient, the
+coefficient from actual family counts in one colony, and the empirical variance
+ratio across this finite apiary. The first two are relationship-model quantities;
+knowing the pedigree exactly does not make them an exact finite-genome variance.
+The third also includes sampling, linkage and shared ancestry. The queen–worker
+coefficient remains $n_w/2$ for sums or $1/2$ for means under the unrelated-parent
+model; the environmental coefficient is $n_w$ or $1/n_w$.
+
+The rescaled total is 1.4 in each reference apiary. Good! But look also at the
+queen and worker components. Common scaling does not force these to be 1 each,
+nor does it correct their correlation to -0.3. If those two variances are the
+target instead, use separate variance factors,
+$1/s_Q^2$ and $1/s_W^2$, in `rescaleTraits()`. This makes the two reference
+variances exact while leaving correlation unchanged. Matching both variances
+and correlation needs more than rescaling.
+
+The development script `dev/colonyVar_calibration.R` checks both choices. It
+also restores a saved simulation state and recreates colonies with the same
+random draws, then compares this with fresh offspring draws. The same genomes
+give the same calibrated result; new offspring retain sampling variation.
+We should choose which reference population to calibrate before beginning a
+breeding experiment and then keep the QTL effects fixed through that experiment.
 
 # References

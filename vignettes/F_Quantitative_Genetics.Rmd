@@ -41,8 +41,13 @@ chromosomes and 1000 segregating sites per chromosome.
 ```{r founderGenomes}
 library(package = "SIMplyBee")
 library(package = "ggplot2")
+set.seed(49)
 founderGenomes <- quickHaplo(nInd = 20, nChr = 16, segSites = 1000)
 ```
+
+We start with fixed colony sizes and additive genetic effects. The variance
+calculations vignette develops the mapping coefficients used here; we will
+first use them and then calibrate the realised variance in our apiary.
 
 # Honey yield
 
@@ -87,37 +92,45 @@ honey yield. From this point onward we will use the terms the queen effect and
 queen trait interchangeably. The same applies to workers effect and workers
 trait. These two effects (=traits) will give rise to honey yield trait. We will
 assume that colony honey yield is approximately normally distributed with the
-mean of 20 kg and variance of 4 $kg^2$, which implies that most colonies will
+mean of 20 kg and variance of 4 $kg^2$ in expectation, which implies that most colonies will
 have honey yield between 14 kg and 26 kg (see
 `hist(rnorm(n = 1000, mean = 20, sd = sqrt(4)))`). Traits like honey yield have
 a complex polygenic genetic architecture, so we will assume that this trait is
 influenced by 100 QTL per chromosome (with 16 chromosomes, this gives us 1600
 QTL in total).
 
-We will first initiate global simulation parameters and set the mean of queen
-effects to 10 kg with genetic variance of 1 $kg^2$, while we will set the mean
-of workers effects to 10 kg with genetic variance of 1 $kg^2$. The mean and the
-variance for the worker effect are proportionally scaled by the expected number
-of workers in a colony. The mean and variance for the queen effect is assumed
-larger than for the workers effect, because there is one queen and many workers
-in colony and we assume that workers effects "accumulate". Deciding how to split
-the colony mean between queen and workers effects will depend on the individual
-to colony mapping function, which we will describe in the Colony value
-sub-section.
+We will first initiate global simulation parameters. We want the queen and
+worker group each to contribute 10 kg to the colony mean. For genetic variation,
+we want a queen variance of 1 $kg^2$, a worker-group variance of 1 $kg^2$, and
+a correlation of -0.5 between these colony contributions. This gives a total
+genetic variance of $1 + 1 + 2(-0.5) = 1$ $kg^2$. We allocate the remaining
+3 $kg^2$ to independent queen and worker-group environmental effects.
+
+How do we turn these colony targets into individual traits? Workers are related,
+so dividing genetic variance by the number of workers is not enough!
+`mapColonyToIndVar()` accounts for this relatedness. We assume 15 mating drones,
+three from each of five drone-producing queens (DPQs), and random allocation
+of workers to fathers. We turn CSD off here to keep worker counts fixed.
 
 ```{r SimParamBee_mean_and_varA}
 # Global simulation parameters
-SP <- SimParamBee$new(founderGenomes)
+SP <- SimParamBee$new(founderGenomes, csdChr = NULL)
+SP$nThreads <- 1L
 
 nQtlPerChr <- 100
 
 # Genetic parameters for queen and workers effects - each represented by a trait
 mean <- c(10, 10 / SP$nWorkers)
-varA <- c(1, 1 / SP$nWorkers)
+colonyTarget <- mapColonyToIndVar(
+  varAQueen = 1, varAWorkerGroup = 1, corAQueenWorkerGroup = -0.5,
+  varEQueen = 1.5, varEWorkerGroup = 1.5, corEQueenWorkerGroup = 0,
+  nW = SP$nWorkers, nF = 15, nDPQ = 5, workersFUN = "sum")
+varA <- c(colonyTarget$varAQueen, colonyTarget$varAWorker)
 ```
 
-We next set genetic correlation between the queen and workers effects to -0.5 to
-reflect the commonly observed antagonistic relationship between these effects.
+We next use the individual genetic correlation returned by the mapping. It
+differs from the colony queen–worker-group correlation of -0.5 because a queen
+transmits only half her genome to each worker.
 With all the quantitative genetic parameters defined, we now add two additive
 traits to global simulation parameters and name them `queenTrait` and
 `workerTrait`. These parameters drive the simulation of QTL effects. Read about
@@ -125,25 +138,40 @@ all the other trait simulation options in AlphaSimR via:
 `vignette(topic = "traits", package="AlphaSimR")`.
 
 ```{r SimParamBee_corA_and_addTrait}
-corA <- matrix(data = c( 1.0, -0.5,
-                        -0.5,  1.0), nrow = 2, byrow = TRUE)
+corA <- matrix(c(1, colonyTarget$corAQueenWorker,
+                 colonyTarget$corAQueenWorker, 1), nrow = 2)
 SP$addTraitA(nQtlPerChr = nQtlPerChr, mean = mean, var = varA, corA = corA,
              name = c("queenTrait", "workersTrait"))
 ```
 
-Finally, we set the environmental variance of the queen and workers effects to 3
-$kg^2$ and we again scale the worker variance by the expected number of workers.
-Contrary to the negative genetic correlation, we here assume that environmental
-correlation between the queen and workers effects is slightly positive, 0.3.
-This is just an example! These parameters should be based on literature or
-simulation scenarios of interest.
+Finally, we use the mapped individual environmental variances. Environmental
+deviations are independent between bees. A within-bee correlation of 0.3 is
+an additional assumption; it does not create environmental covariance between
+the queen and her workers. These parameters are an example and should be
+chosen for the trait and simulation scenario of interest.
 
 ```{r SimParamBee_varE_and_corR}
-varE <- c(3, 3 / SP$nWorkers)
+varE <- c(colonyTarget$varEQueen, colonyTarget$varEWorker)
 corE <- matrix(data = c(1.0, 0.3,
                         0.3, 1.0), nrow = 2, byrow = TRUE)
 SP$setVarE(varE = varE, corE = corE)
 ```
+
+Let's check what colony variances these individual parameters imply.
+
+```{r expected_colony_variance}
+expectedColony <- mapIndToColonyVar(
+  varAQueen = varA[1], varAWorker = varA[2], corAQueenWorker = corA[1, 2],
+  varEQueen = varE[1], varEWorker = varE[2], corEQueenWorker = corE[1, 2],
+  nW = SP$nWorkers, nF = 15, nDPQ = 5, workersFUN = "sum")
+c(genetic = expectedColony$varAColony,
+  environmental = expectedColony$varEColony,
+  phenotypic = expectedColony$varAColony + expectedColony$varEColony)
+```
+
+These are analytical expectations. A small apiary, particularly one sharing
+DPQs, need not have exactly these sample variances. We will check this below.
+
 
 ## Individual values in the base population
 
@@ -364,8 +392,10 @@ apiary.
 
 ```{r multicolony}
 apiary <- createMultiColony(basePop[7:20])
-drones <- createDrones(basePop[1:5], nInd = 100)
-droneGroups <- pullDroneGroupsFromDCA(drones, n = nColonies(apiary), nDrones = 15)
+# Three distinct drones per DPQ for each queen; the five DPQs are shared.
+droneGroups <- lapply(seq_len(nColonies(apiary)), function(i) {
+  createDrones(basePop[1:5], nInd = 3)
+})
 apiary <- cross(x = apiary, drones = droneGroups, checkCross = "warning")
 apiary <- buildUp(apiary)
 ```
@@ -388,6 +418,87 @@ colonyGv <- calcColonyGv(apiary)
 colonyPheno <- calcColonyPheno(apiary)
 data.frame(colonyGv, colonyPheno)
 ```
+
+## Calibrating the realised colony genetic variance
+
+We now have the apiary for our particular mating design. Did we obtain exactly
+our target genetic variance? Let's check with `var()`, using its $n-1$
+denominator throughout.
+
+```{r calibration_factor}
+realisedVar <- var(as.numeric(colonyGv))
+varianceFactor <- expectedColony$varAColony / realisedVar
+c(target = expectedColony$varAColony, realised = realisedVar,
+  varianceFactor = varianceFactor, effectFactor = sqrt(varianceFactor))
+```
+
+We can multiply both individual genetic variances by this factor. Equivalently,
+we multiply their QTL effects by its square root. `rescaleTraits()` takes the
+new variances on the founder scale, so we multiply the original `varA` values;
+we do not pass the colony variance as an individual variance.
+
+```{r rescale_individual_traits}
+stopifnot(is.finite(varianceFactor), varianceFactor > 0)
+varA <- varA * varianceFactor
+SP$rescaleTraits(mean = mean, var = varA,
+                 varEnv = rep(0, 2), varGxE = rep(1e-6, 2))
+```
+
+Have the bees changed? Their genomes have not, and their stored genetic values
+have not yet changed either! We must recalculate the latter with `resetPop()`.
+Here is a small helper for this example. It also visits fathers stored inside
+queens and preserves each bee's environmental deviation. `resetPop()` clears
+EBVs; these would need to be estimated again if we had any.
+
+```{r refresh_bees}
+refreshBees <- function(x, SP) {
+  if (is.null(x)) return(x)
+  if (is(x, "MultiColony")) {
+    x@colonies <- lapply(x@colonies, refreshBees, SP = SP)
+  } else if (is(x, "Colony")) {
+    for (caste in c("queen", "workers", "drones", "virginQueens")) {
+      slot(x, caste) <- refreshBees(slot(x, caste), SP)
+    }
+  } else if (is(x, "Pop")) {
+    residual <- x@pheno - x@gv
+    if (x@nInd > 0L) {
+      x <- AlphaSimR::resetPop(x, simParam = SP)
+      x@pheno <- x@gv + residual
+    }
+    if (length(x@misc$fathers)) {
+      x@misc$fathers <- lapply(x@misc$fathers, refreshBees, SP = SP)
+    }
+  } else stop("Expected Pop, Colony, MultiColony, or NULL")
+  x
+}
+
+# Refresh every live population that we will continue using.
+basePop <- refreshBees(basePop, SP)
+drones <- refreshBees(drones, SP)
+droneGroups <- lapply(droneGroups, refreshBees, SP = SP)
+colony <- refreshBees(colony, SP)
+apiary <- refreshBees(apiary, SP)
+colonyGv <- calcColonyGv(apiary)
+colonyPheno <- calcColonyPheno(apiary)
+c(target = expectedColony$varAColony, calibrated = var(as.numeric(colonyGv)))
+stopifnot(abs(var(as.numeric(colonyGv)) - expectedColony$varAColony) < 1e-10)
+```
+
+Now the total genetic variance matches on these same colonies. Their separate
+queen and worker-group variances need not match the original allocation. A
+common scale preserves their realised correlation; it cannot correct that
+correlation. Environmental and phenotypic sample variances also retain sampling
+variation. The founder means are preserved, but the realised colony mean need
+not be exactly 20 kg.
+
+We could instead save the simulation parameters, base population and random
+number state before creating colonies, then restore that checkpoint, rescale,
+and recreate them with the same random draws. Deleting colonies alone does not
+reset the population counters and caste registry in `SP`. With new random draws,
+new colonies inherit the calibrated QTL effects, but their sample variance will
+vary. The development calibration script compares these options for sums and
+means under shared and distinct DPQ designs. Calibration is a starting step;
+we should let selection and drift change variances later in the simulation.
 
 ## Selection on colony values
 
@@ -634,3 +745,17 @@ pheno <- cbind(nWorkers = nWorkers(x = apiary), queenPheno, yield = colonyValues
 cor(pheno)
 plot(pheno)
 ```
+
+For the distinction between individual and colony variance components, see
+@brascamp2014Methods and @brascamp2019Note. The 2014 paper develops the
+relationship framework, while the 2019 paper explains how it determines
+worker-group variance, colony heritability, and breeding-value accuracy.
+Both papers model a worker-group mean and a colony residual; SIMplyBee's
+worker aggregation and individual environmental effects require separate
+accounting. Genetic and environmental worker variances require different
+aggregation factors.
+
+The variance calculations vignette works through the coefficients and the
+difference between expected and realised colony variance.
+
+# References

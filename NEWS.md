@@ -8,6 +8,13 @@ editor_options:
 
 - 2026-29-09
 
+## Documentation
+
+-   Demonstrate mapping colony trait variance targets to individual trait variances and
+    calibrating realised colony variance in the quantitative genetics vignette.
+    Theory behind this in in the F2 details draft for sums, means, and
+    shared versus distinct drone-producing queens.
+
 ## Major changes
 
 - `calcColonyValue()` now passes each Colony to the first argument of its
