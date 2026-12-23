@@ -12,7 +12,7 @@ editor_options:
 
 -   Demonstrate mapping colony trait variance targets to individual trait variances and
     calibrating realised colony variance in the quantitative genetics vignette.
-    Theory behind this in in the F2 details draft for sums, means, and
+    Theory behind this is in the F2 details draft for sums, means, and
     shared versus distinct drone-producing queens.
 
 ## Major changes

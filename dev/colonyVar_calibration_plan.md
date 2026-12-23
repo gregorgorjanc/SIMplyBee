@@ -52,7 +52,7 @@ Keep this as a prototype until the target (total or components), refresh policy,
 trait selection, degenerate cases and state ownership are agreed. A future public
 wrapper should return updated SP/populations and diagnostics together.
 
-Origin push is deferred until the user's review, as requested.
+The user authorised publishing a draft PR on 2026-12-23 for continuation while travelling.
 
 ## Completed first pass (2026-10-01)
 
@@ -105,5 +105,47 @@ The first F vignette's small reference apiary goes from genetic variance
 
 Rendered HTML and execution logs are in the sibling
 `../colonyVar_calibration-artifacts/` directory, outside package sources.
-No files are staged, committed or pushed. Review the prototype and target choice
-before promoting a helper into `R/` or pushing the branch to origin.
+The statements above record the October validation. The prototype remains
+experimental; review the target choice before promoting a helper into `R/`.
+
+## Travel handoff (2026-12-23)
+
+The work is committed on `colonyVar_calibration`, rebased without conflicts onto
+origin `review/jana-variance-updates` at `ab45fc8`. The draft PR targets that
+branch in Gregor's fork so the diff contains calibration work only. Jana's
+newer `Future` branch is being reviewed separately; this prototype has not yet
+been validated against those October optimisations.
+
+To resume on another machine:
+
+```sh
+git clone --branch colonyVar_calibration https://github.com/gregorgorjanc/SIMplyBee.git
+cd SIMplyBee
+Rscript dev/colonyVar_calibration.R
+Rscript dev/validate_colonyVar_calibration.R
+```
+
+Read `dev/colonyVar_calibration_reading_guide.md` first. Install the package
+dependencies and development tools before running the commands. Local literature
+PDFs and old rendered artifacts are archived separately, not required to run
+the prototype. The individual/colony research notes in this directory travel
+with the branch. The separate simulation-parameter audit is on backup branch
+`backup/local-research-2026-12-23`, not part of this PR.
+
+### Fresh verification, 23 December 2026
+
+- Prototype: all eight seeded scenarios ran successfully; recorded CSV unchanged.
+- Independent prototype validation: three tests passed.
+- Package tests: 872 assertions passed, zero failures/skips; one warning that
+  installed future was built under R 4.5.2 (running R 4.5.0 Patched).
+- F2 rendered explicitly in a fresh session; the ordinary F vignette rebuilt
+  successfully as part of the full package check.
+- Full devtools::check(document = FALSE, error_on = "never"): zero errors,
+  zero warnings, one NOTE (unable to verify current time).
+- Air checks on the two prototype/validation scripts, Jarl and git diff --check
+  passed; Jarl reports existing deprecated assignment configuration syntax.
+- No package R/C++ API behavior was changed. Coverage and roxygen regeneration
+  were not needed. The new work consists of research scripts and vignette examples.
+
+Fresh local logs and the F2 HTML are in ../review-2026-12-23/. Historical October
+artifacts are now in ../backups/2026-12-23/colonyVar_calibration-artifacts.tar.gz.
