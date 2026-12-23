@@ -1,0 +1,47 @@
+citation_key,path,line,context,citation_text,package_commit
+bovo2021Application,R/Class-SimParamBee.R,260,SimParamBee,#' \insertRef{bovo2021Application}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+lechner2014Nucleotide,R/Class-SimParamBee.R,261,SimParamBee,#' \insertRef{lechner2014Nucleotide}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+seeley2019Lives,R/Class-SimParamBee.R,262,SimParamBee,#' \insertRef{seeley2019Lives}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+zareba2017Uneven,R/Class-SimParamBee.R,263,SimParamBee,#' \insertRef{zareba2017Uneven}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+nubdotdev2021Best,R/Functions_L0_auxilary.R,1485,rcircle,#' \insertRef{nubdotdev2021Best}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+wolfram2023Disk,R/Functions_L0_auxilary.R,1486,rcircle,#' \insertRef{wolfram2023Disk}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+beye2006Exceptionally,R/Functions_L0_auxilary.R,1854,simulateHoneyBeeGenomes,#' \insertRef{beye2006Exceptionally}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+yang2015Parent,R/Functions_L0_auxilary.R,1855,simulateHoneyBeeGenomes,#' \insertRef{yang2015Parent}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+wallberg2014Worldwide,R/Functions_L0_auxilary.R,1856,simulateHoneyBeeGenomes,#' \insertRef{wallberg2014Worldwide}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+wallberg2019Hybrid,R/Functions_L0_auxilary.R,1857,simulateHoneyBeeGenomes,#' \insertRef{wallberg2019Hybrid}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+druet2020Theoretical,R/Functions_L0_auxilary.R,4614,calcBeeGRMIbs,#' \insertRef{druet2020Theoretical}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+fernando1989Covariance,R/Functions_L0_auxilary.R,4761,calcBeeGRMIbd,#' \insertRef{fernando1989Covariance}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+fernando1990Genetic,R/Functions_L0_auxilary.R,4762,calcBeeGRMIbd,#' \insertRef{fernando1990Genetic}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+grossman1989Inbreeding,R/Functions_L0_auxilary.R,4763,calcBeeGRMIbd,#' \insertRef{grossman1989Inbreeding}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+hill2011Variation,R/Functions_L0_auxilary.R,4764,calcBeeGRMIbd,#' \insertRef{hill2011Variation}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+vanarendonk1994Use,R/Functions_L0_auxilary.R,4765,calcBeeGRMIbd,#' \insertRef{vanarendonk1994Use}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+du2021Short,R/Functions_L0_auxilary.R,5216,calcInheritanceCriterion,#' \insertRef{du2021Short}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+du2021Short,R/Functions_L0_auxilary.R,5332,calcPerformanceCriterion,#' \insertRef{du2021Short}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+du2021Short,R/Functions_L0_auxilary.R,5452,calcSelectionCriterion,#' \insertRef{du2021Short}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+gaynor2021AlphaSimR,R/Functions_L0_auxilary.R,6457,mapLoci,#' \insertRef{gaynor2021AlphaSimR}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+gaynor2021AlphaSimR,R/Functions_L0_auxilary.R,6498,cor2cov,#' \insertRef{gaynor2021AlphaSimR}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+brascamp2014Methods,R/Functions_L0_auxilary.R,6794,mapIndToColonyVar,#' \insertRef{brascamp2014Methods}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+brascamp2019Note,R/Functions_L0_auxilary.R,6795,mapIndToColonyVar,#' \insertRef{brascamp2019Note}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+obsteter2023SIMplyBee,R/SIMplyBee.R,31,,#' \insertRef{obsteter2023SIMplyBee}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+gaynor2021AlphaSimR,R/SIMplyBee.R,32,,#' \insertRef{gaynor2021AlphaSimR}{SIMplyBee},5e443713b574ac151c4a077f723832bef451c588
+obsteter2023SIMplyBee,README.md,8,,"Obšteter J., Strachan. L. K., Bubnič J., Prešern J., Gorjanc G. 2023. Genetics Selection Evolution, 55, 31. https://doi.org/10.1186/s12711-023-00798-y",5e443713b574ac151c4a077f723832bef451c588
+obsteter2023SIMplyBee,inst/CITATION,10,,"doi = ""10.1186/s12711-023-00798-y""",5e443713b574ac151c4a077f723832bef451c588
+chen2009Fast,vignettes/A_Honeybee_biology.Rmd,61,Initiating simulation with founder genomes and global parameters,"genome using coalescent simulation of whole chromosomes using MaCS [@chen2009Fast] for three subspecies: *A. m. ligustica*, *A. m. carnica*, and *A. m.",5e443713b574ac151c4a077f723832bef451c588
+wallberg2014Worldwide,vignettes/A_Honeybee_biology.Rmd,62,Initiating simulation with founder genomes and global parameters,mellifera* according to the demographic model described by @wallberg2014Worldwide.,5e443713b574ac151c4a077f723832bef451c588
+rangel2012Colony,vignettes/C_Colony_events.Rmd,63,Swarming,"in a massive cloud of flying bees, the swarm [@rangel2012Colony]. The",5e443713b574ac151c4a077f723832bef451c588
+clemson2020Frequently,vignettes/C_Colony_events.Rmd,73,Swarming,[@clemson2020Frequently; @rangel2012Colony].,5e443713b574ac151c4a077f723832bef451c588
+rangel2012Colony,vignettes/C_Colony_events.Rmd,73,Swarming,[@clemson2020Frequently; @rangel2012Colony].,5e443713b574ac151c4a077f723832bef451c588
+hamdan2010Natural,vignettes/C_Colony_events.Rmd,291,Supersedure,"queen, reduced pheromone output and many others [@hamdan2010Natural].",5e443713b574ac151c4a077f723832bef451c588
+druet2020Theoretical,vignettes/E_Genomics.Rmd,247,Computing Genomic Relationship Matrices,[@druet2020Theoretical].,5e443713b574ac151c4a077f723832bef451c588
+fernando1989Covariance,vignettes/E_Genomics.Rmd,319,Computing Genomic Relationship Matrices,"individuals). Please refer to @grossman1989Inbreeding, @fernando1989Covariance,",5e443713b574ac151c4a077f723832bef451c588
+grossman1989Inbreeding,vignettes/E_Genomics.Rmd,319,Computing Genomic Relationship Matrices,"individuals). Please refer to @grossman1989Inbreeding, @fernando1989Covariance,",5e443713b574ac151c4a077f723832bef451c588
+fernando1990Genetic,vignettes/E_Genomics.Rmd,320,Computing Genomic Relationship Matrices,"@fernando1990Genetic, @vanarendonk1994Use, and @hill2011Variation for the background on this function.",5e443713b574ac151c4a077f723832bef451c588
+hill2011Variation,vignettes/E_Genomics.Rmd,320,Computing Genomic Relationship Matrices,"@fernando1990Genetic, @vanarendonk1994Use, and @hill2011Variation for the background on this function.",5e443713b574ac151c4a077f723832bef451c588
+vanarendonk1994Use,vignettes/E_Genomics.Rmd,320,Computing Genomic Relationship Matrices,"@fernando1990Genetic, @vanarendonk1994Use, and @hill2011Variation for the background on this function.",5e443713b574ac151c4a077f723832bef451c588
+brascamp2014Methods,vignettes/F2_Variance_calculations.Rmd,44,Theory: colony-level variance components,The theory builds on prior work of @brascamp2014Methods and @brascamp2019Note.,5e443713b574ac151c4a077f723832bef451c588
+brascamp2019Note,vignettes/F2_Variance_calculations.Rmd,44,Theory: colony-level variance components,The theory builds on prior work of @brascamp2014Methods and @brascamp2019Note.,5e443713b574ac151c4a077f723832bef451c588
+brascamp2019Note,vignettes/F2_Variance_calculations.Rmd,59,Theory: colony-level variance components,Equation (3) of @brascamp2019Note gives the relationship between,5e443713b574ac151c4a077f723832bef451c588
+brascamp2019Note,vignettes/F2_Variance_calculations.Rmd,82,Theory: colony-level variance components,"This relationship is given in Equation 4 of @brascamp2019Note,",5e443713b574ac151c4a077f723832bef451c588
+brascamp2014Methods,vignettes/F2_Variance_calculations.Rmd,83,Theory: colony-level variance components,derived from Equation 24 of @brascamp2014Methods,5e443713b574ac151c4a077f723832bef451c588
+brascamp2014Methods,vignettes/F_Quantitative_Genetics.Rmd,750,- the second trait has both the queen and workers effects,@brascamp2014Methods and @brascamp2019Note. The 2014 paper develops the,5e443713b574ac151c4a077f723832bef451c588
+brascamp2019Note,vignettes/F_Quantitative_Genetics.Rmd,750,- the second trait has both the queen and workers effects,@brascamp2014Methods and @brascamp2019Note. The 2014 paper develops the,5e443713b574ac151c4a077f723832bef451c588
