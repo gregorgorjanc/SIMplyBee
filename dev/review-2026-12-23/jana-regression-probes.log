@@ -1,0 +1,111 @@
+Loading required package: AlphaSimR
+Loading required package: R6
+
+Attaching package: ‘SIMplyBee’
+
+The following object is masked from ‘package:base’:
+
+    split
+
+
+BACKEND: sequential 
+
+PROBE: two colonies: IDs and lastColonyId 
+$ids
+[1] "1" "2"
+
+$last
+[1] 2
+
+
+PROBE: duplicate caste records 
+[1] 0
+
+PROBE: duplicate caste survives caste transition 
+            35 
+"virginQueens" 
+
+PROBE: buildUp top-up at same target 
+ERROR: nInd set to 0, should be > 0! 
+
+PROBE: buildUp mixed top-up 
+ERROR: nInd set to 0, should be > 0! 
+
+PROBE: buildUp decrease target 
+ERROR: invalid 'times' argument 
+
+PROBE: swarm locations 
+$`3`
+[1] 100 200
+
+$`4`
+[1] 300 400
+
+
+PROBE: single colony swarm location 
+[1] 100 200
+
+PROBE: supersede sampler without global SP 
+ERROR: CONFIGURED SAMPLER CALLED 
+
+PROBE: supersede sampler with global SP 
+ERROR: CONFIGURED SAMPLER CALLED 
+
+PROBE: swarm sampler 
+[1] "success"
+
+PROBE: thread restoration after error 
+[1] 1
+
+BACKEND: multisession 
+
+PROBE: two colonies: IDs and lastColonyId 
+$ids
+[1] "1" "2"
+
+$last
+[1] 2
+
+
+PROBE: duplicate caste records 
+[1] 0
+
+PROBE: duplicate caste survives caste transition 
+            35 
+"virginQueens" 
+
+PROBE: buildUp top-up at same target 
+ERROR: nInd set to 0, should be > 0! 
+
+PROBE: buildUp mixed top-up 
+ERROR: nInd set to 0, should be > 0! 
+
+PROBE: buildUp decrease target 
+ERROR: invalid 'times' argument 
+
+PROBE: swarm locations 
+$`3`
+[1] 100 200
+
+$`4`
+[1] 300 400
+
+
+PROBE: single colony swarm location 
+[1] 100 200
+
+PROBE: supersede sampler without global SP 
+ERROR: CONFIGURED SAMPLER CALLED 
+
+PROBE: supersede sampler with global SP 
+ERROR: CONFIGURED SAMPLER CALLED 
+
+PROBE: swarm sampler 
+[1] "success"
+
+PROBE: thread restoration after error 
+[1] 1
+Warning messages:
+1: package ‘future’ was built under R version 4.5.2 
+2: package ‘future’ was built under R version 4.5.2 
+3: package ‘future’ was built under R version 4.5.2 

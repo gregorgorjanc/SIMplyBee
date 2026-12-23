@@ -1,0 +1,13 @@
+library(SIMplyBee)
+set.seed(634)
+g <- quickHaplo(nInd=6,nChr=1,segSites=100)
+sp <- SimParamBee$new(g,csdChr=NULL); sp$nThreads <- 1L
+q <- createVirginQueens(g,simParamBee=sp)
+d <- createDrones(q[1:2],nInd=10,simParamBee=sp)
+c <- createColony(q[3],simParamBee=sp)
+c <- cross(c,drones=d,simParamBee=sp)
+vq <- createVirginQueens(c,nInd=2,simParamBee=sp)
+print(sp$caste[vq@id])
+print(isVirginQueen(vq,simParamBee=sp))
+try(createColony(vq[1],simParamBee=sp))
+try(createDrones(vq,nInd=2,simParamBee=sp))

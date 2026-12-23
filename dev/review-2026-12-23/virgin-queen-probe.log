@@ -1,0 +1,17 @@
+Loading required package: AlphaSimR
+Loading required package: R6
+
+Attaching package: ‘SIMplyBee’
+
+The following object is masked from ‘package:base’:
+
+    split
+
+       27        28 
+"workers" "workers" 
+   27    28 
+FALSE FALSE 
+Error in createColony(vq[1], simParamBee = sp) : 
+  Argument x must hold one queen or virgin queen(s)!
+Error in createCastePop(x, caste = "drones", nInd = nInd, simParamBee = simParamBee,  : 
+  Individuals in x must be virgin queens or queens!
